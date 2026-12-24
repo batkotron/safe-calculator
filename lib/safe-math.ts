@@ -43,31 +43,33 @@ export interface ConversionInputs {
 }
 
 /**
- * Compute the SAFE conversion price for a single SAFE given a price-per-share
- * and the post-money valuation of the round (used for post-money SAFE math).
+ * Compute the conversion price for a single SAFE, given the round price, the
+ * founders' shares and the shares every SAFE converted into on the last pass.
  */
 function safeConversionPrice(
   safe: Safe,
   roundPricePerShare: number,
-  postMoneyShares: number
+  founderShares: number,
+  allSafeShares: number
 ): number {
   // Discount price applies to all SAFE types
   const discountPrice = safe.discount
     ? roundPricePerShare * (1 - safe.discount)
     : Infinity;
 
-  // Cap price
+  // Cap price. New money and the round's pool top-up are NOT in either base:
+  // post-money cap = company capitalisation including every converted SAFE;
+  // pre-money cap = shares that existed before any SAFE converted.
   let capPrice = Infinity;
   if (safe.cap && safe.type === 'post-money') {
-    capPrice = safe.cap / postMoneyShares;
+    capPrice = safe.cap / (founderShares + allSafeShares);
   } else if (safe.cap && safe.type === 'pre-money') {
-    // Pre-money: cap divided by pre-money shares
-    capPrice = safe.cap / (postMoneyShares - safeNewShares(safe, roundPricePerShare));
+    capPrice = safe.cap / founderShares;
   }
 
-  // SAFE converts at the LOWER of cap and discount (better for investor)
-  const price = Math.min(discountPrice, capPrice);
-  return price === Infinity ? roundPricePerShare : price;
+  // SAFE converts at the LOWEST of cap, discount and round price, so a cap above
+  // the round's valuation never leaves the holder worse off than new money.
+  return Math.min(discountPrice, capPrice, roundPricePerShare);
 }
 
 function safeNewShares(safe: Safe, conversionPrice: number): number {
@@ -76,8 +78,8 @@ function safeNewShares(safe: Safe, conversionPrice: number): number {
 
 /**
  * Iteratively compute the cap table after SAFE conversion + priced round.
- * Iteration is needed because post-money SAFEs depend on the total post-money
- * share count, which depends on how many shares each SAFE creates.
+ * Iteration is needed because post-money SAFEs depend on the share count
+ * after every SAFE converts, which depends on how many shares each SAFE creates.
  */
 export function convertSafes(inputs: ConversionInputs): ConversionResult {
   const { founderShares, safes, round } = inputs;
@@ -85,9 +87,10 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
   // Initial guess: assume all SAFEs convert at the round price
   let postMoneyShares = founderShares;
   let pricePerShare = round.preMoneyValuation / founderShares;
+  let lastSafeShares = 0;
 
   // Iterate to convergence
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 500; i++) {
     // Step 1: compute conversion price for each SAFE
     let safeShares = 0;
     const safeResults = safes.map((safe) => {
@@ -97,10 +100,10 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
         // Find the best (lowest) price among other SAFEs
         const otherPrices = safes
           .filter((s) => s.id !== safe.id && s.type !== 'mfn')
-          .map((s) => safeConversionPrice(s, pricePerShare, postMoneyShares));
+          .map((s) => safeConversionPrice(s, pricePerShare, founderShares, lastSafeShares));
         conversionPrice = otherPrices.length ? Math.min(...otherPrices) : pricePerShare;
       } else {
-        conversionPrice = safeConversionPrice(safe, pricePerShare, postMoneyShares);
+        conversionPrice = safeConversionPrice(safe, pricePerShare, founderShares, lastSafeShares);
       }
       const shares = safeNewShares(safe, conversionPrice);
       safeShares += shares;
@@ -122,8 +125,9 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
     const delta = Math.abs(newPostMoneyShares - postMoneyShares) / postMoneyShares;
     postMoneyShares = newPostMoneyShares;
     pricePerShare = newPricePerShare;
+    lastSafeShares = safeShares;
 
-    if (delta < 0.0001) {
+    if (delta < 1e-9) {
       // Build final cap table
       const capTable: CapTableEntry[] = [
         {

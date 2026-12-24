@@ -48,14 +48,23 @@ The static export is written to `out/`. The GitHub Actions workflow auto-deploys
 
 For each SAFE, the calculator computes the **conversion price**:
 
-- **Post-money SAFE with cap:** `cap / post-money shares (excluding new investor)`
+- **Post-money SAFE with cap:** `cap / (founder shares + all converted SAFE shares)`. New money and the option pool top-up then dilute the SAFE holder along with the founders.
 - **Post-money SAFE with discount:** `priced round price * (1 - discount)`
 - **MFN:** matches the lowest conversion price of any other SAFE in the stack
-- **Pre-money SAFE:** uses the pre-money valuation, more dilutive to existing shareholders
+- **Pre-money SAFE with cap:** `cap / shares that existed before any SAFE converted`
 
-The calculator picks the **lower of cap and discount price** for each SAFE (the better deal for the investor), then iterates to a stable cap table.
+The calculator picks the **lowest of the cap price, discount price and round price** for each SAFE (the better deal for the investor), then iterates to a stable cap table.
 
 See [`lib/safe-math.ts`](./lib/safe-math.ts) for the full implementation.
+
+## Corrections
+
+**25 December 2026.** Two mistakes fixed, both there since April 2026:
+
+- Capped SAFEs were not diluted by the new round, so the calculator showed SAFE holders too much and founders too little. In the example the page opens with, SAFE #1 goes from 10.00% to 7.33% and founders from 60.21% to 63.71%.
+- A SAFE with a cap above the round's valuation converted at a higher price than the new investor paid. It now converts at the round price.
+
+If you used an earlier result, run it again. The worked examples are in [`test/`](./test), and `npm test` runs them.
 
 ## Disclaimer
 

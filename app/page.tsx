@@ -77,6 +77,15 @@ export default function Page() {
           Model how SAFE notes convert into equity at a priced round. Handles
           stacked SAFEs, post-money, pre-money, and MFN. Free and open-source.
         </p>
+        <p>
+          <strong>Corrected 25 December 2026.</strong> Earlier versions showed
+          capped SAFE holders owning too much and founders too little. If you used
+          this before, please run your numbers again.{' '}
+          <a href="https://github.com/batkotron/safe-calculator#corrections" target="_blank" rel="noopener">
+            What changed
+          </a>
+          . General information only: check with your lawyer.
+        </p>
       </header>
 
       <div className="card">
