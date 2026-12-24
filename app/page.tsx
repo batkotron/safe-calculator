@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { convertSafes, type Safe, type SafeType } from '@/lib/safe-math';
 
 const fmt = (n: number) => n.toLocaleString('en-AU', { maximumFractionDigits: 0 });
+// 0.07 * 100 is 7.000000000000001, so round what goes in the box.
+const asPercent = (n: number) => Math.round(n * 1e6) / 1e4;
 const pct = (n: number) => (n * 100).toFixed(2) + '%';
 const money = (n: number) =>
   '$' + n.toLocaleString('en-AU', { maximumFractionDigits: 0 });
@@ -70,7 +72,7 @@ export default function Page() {
   }, [founderShares, safes, preMoney, newInvestment, poolTarget]);
 
   return (
-    <div className="container">
+    <main className="container">
       <header>
         <h1>SAFE Calculator</h1>
         <p>
@@ -80,7 +82,8 @@ export default function Page() {
         <p>
           <strong>Corrected 25 December 2026.</strong> Earlier versions showed
           capped SAFE holders owning too much and founders too little. If you used
-          this before, please run your numbers again.{' '}
+          this before, please run your numbers again. Now checked against Y
+          Combinator&apos;s own worked examples.{' '}
           <a href="https://github.com/batkotron/safe-calculator#corrections" target="_blank" rel="noopener">
             What changed
           </a>
@@ -91,30 +94,30 @@ export default function Page() {
       <div className="card">
         <h2 style={{ fontSize: '1.1rem', marginBottom: 12 }}>Existing cap table</h2>
         <div className="grid">
-          <div>
-            <label className="label">Founder shares</label>
+          <label className="field">
+            <span className="label">Shares before the SAFEs (founders, options, existing pool)</span>
             <input
               type="number"
               value={founderShares}
               onChange={(e) => setFounderShares(Number(e.target.value))}
             />
-          </div>
+          </label>
         </div>
       </div>
 
       <div className="card">
         <h2 style={{ fontSize: '1.1rem', marginBottom: 12 }}>SAFEs</h2>
         {safes.map((safe) => (
-          <div key={safe.id} className="safe-row">
-            <div>
-              <label className="label">Name</label>
+          <div key={safe.id} className="safe-row" role="group" aria-label={safe.name}>
+            <label className="field">
+              <span className="label">Name</span>
               <input
                 value={safe.name}
                 onChange={(e) => updateSafe(safe.id, { name: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="label">Type</label>
+            </label>
+            <label className="field">
+              <span className="label">Type</span>
               <select
                 value={safe.type}
                 onChange={(e) =>
@@ -125,9 +128,9 @@ export default function Page() {
                 <option value="pre-money">Pre-money</option>
                 <option value="mfn">MFN</option>
               </select>
-            </div>
-            <div>
-              <label className="label">Amount ($)</label>
+            </label>
+            <label className="field">
+              <span className="label">Amount ($)</span>
               <input
                 type="number"
                 value={safe.amount}
@@ -135,9 +138,9 @@ export default function Page() {
                   updateSafe(safe.id, { amount: Number(e.target.value) })
                 }
               />
-            </div>
-            <div>
-              <label className="label">Cap ($)</label>
+            </label>
+            <label className="field">
+              <span className="label">Cap ($)</span>
               <input
                 type="number"
                 value={safe.cap ?? ''}
@@ -148,12 +151,12 @@ export default function Page() {
                   })
                 }
               />
-            </div>
-            <div>
-              <label className="label">Discount (%)</label>
+            </label>
+            <label className="field">
+              <span className="label">Discount (%)</span>
               <input
                 type="number"
-                value={safe.discount ? safe.discount * 100 : ''}
+                value={safe.discount ? asPercent(safe.discount) : ''}
                 disabled={safe.type === 'mfn'}
                 onChange={(e) =>
                   updateSafe(safe.id, {
@@ -161,8 +164,8 @@ export default function Page() {
                   })
                 }
               />
-            </div>
-            <button className="secondary" onClick={() => removeSafe(safe.id)}>
+            </label>
+            <button className="secondary" aria-label={`Remove ${safe.name}`} onClick={() => removeSafe(safe.id)}>
               Remove
             </button>
           </div>
@@ -175,30 +178,30 @@ export default function Page() {
       <div className="card">
         <h2 style={{ fontSize: '1.1rem', marginBottom: 12 }}>Priced round</h2>
         <div className="grid">
-          <div>
-            <label className="label">Pre-money valuation ($)</label>
+          <label className="field">
+            <span className="label">Pre-money valuation ($)</span>
             <input
               type="number"
               value={preMoney}
               onChange={(e) => setPreMoney(Number(e.target.value))}
             />
-          </div>
-          <div>
-            <label className="label">New investment ($)</label>
+          </label>
+          <label className="field">
+            <span className="label">New investment ($)</span>
             <input
               type="number"
               value={newInvestment}
               onChange={(e) => setNewInvestment(Number(e.target.value))}
             />
-          </div>
-          <div>
-            <label className="label">Option pool target (%)</label>
+          </label>
+          <label className="field">
+            <span className="label">New option pool (% after the round)</span>
             <input
               type="number"
-              value={poolTarget * 100}
+              value={asPercent(poolTarget)}
               onChange={(e) => setPoolTarget(Number(e.target.value) / 100)}
             />
-          </div>
+          </label>
         </div>
       </div>
 
@@ -213,19 +216,20 @@ export default function Page() {
               {' • '}
               Founder dilution: <strong>{pct(result.founderDilution)}</strong>
             </p>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Resulting cap table">
             <table>
               <thead>
                 <tr>
-                  <th>Holder</th>
-                  <th>Shares</th>
-                  <th>Ownership</th>
-                  <th>Conversion price</th>
+                  <th scope="col">Holder</th>
+                  <th scope="col">Shares</th>
+                  <th scope="col">Ownership</th>
+                  <th scope="col">Conversion price</th>
                 </tr>
               </thead>
               <tbody>
                 {result.capTable.map((row, i) => (
                   <tr key={i}>
-                    <td>{row.name}</td>
+                    <th scope="row">{row.name}</th>
                     <td>{fmt(row.shares)}</td>
                     <td>{pct(row.ownership)}</td>
                     <td>{row.pricePaid ? '$' + row.pricePaid.toFixed(4) : '-'}</td>
@@ -233,6 +237,7 @@ export default function Page() {
                 ))}
               </tbody>
             </table>
+            </div>
           </>
         ) : (
           <p className="muted">Adjust inputs to see conversion.</p>
@@ -244,9 +249,9 @@ export default function Page() {
         <a href="https://batko.ai" target="_blank" rel="noopener">
           Michael Batko
         </a>
-        . More fundraising tools at{' '}
-        <a href="https://batko.ai/raise" target="_blank" rel="noopener">
-          batko.ai/raise
+        . More on fundraising at{' '}
+        <a href="https://batko.ai/blog" target="_blank" rel="noopener">
+          batko.ai/blog
         </a>
         .{' '}
         <a
@@ -258,6 +263,6 @@ export default function Page() {
         </a>
         .
       </footer>
-    </div>
+    </main>
   );
 }

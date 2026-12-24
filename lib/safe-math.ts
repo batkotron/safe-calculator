@@ -1,8 +1,7 @@
 // SAFE conversion math
 // Supports post-money SAFEs, pre-money SAFEs, MFN, and stacked SAFEs.
 // References:
-//   - YC Post-Money SAFE: https://www.ycombinator.com/documents
-//   - "SAFE Financing Documents" (YC, 2018)
+//   - YC post-money SAFE and SAFE User Guide: https://www.ycombinator.com/documents
 
 export type SafeType = 'post-money' | 'pre-money' | 'mfn';
 
@@ -44,27 +43,29 @@ export interface ConversionInputs {
 
 /**
  * Compute the conversion price for a single SAFE, given the round price, the
- * founders' shares and the shares every SAFE converted into on the last pass.
+ * founders' shares, and the SAFE and new pool shares from the last pass.
  */
 function safeConversionPrice(
   safe: Safe,
   roundPricePerShare: number,
   founderShares: number,
-  allSafeShares: number
+  allSafeShares: number,
+  newPoolShares: number
 ): number {
   // Discount price applies to all SAFE types
   const discountPrice = safe.discount
     ? roundPricePerShare * (1 - safe.discount)
     : Infinity;
 
-  // Cap price. New money and the round's pool top-up are NOT in either base:
-  // post-money cap = company capitalisation including every converted SAFE;
-  // pre-money cap = shares that existed before any SAFE converted.
+  // Cap price = cap / company capitalisation. YC's SAFE User Guide sets the base:
+  // post-money SAFE = existing shares + every converted SAFE, not the new pool;
+  // original pre-money SAFE = existing shares + the new pool, not the SAFEs.
+  // New money is in neither.
   let capPrice = Infinity;
   if (safe.cap && safe.type === 'post-money') {
     capPrice = safe.cap / (founderShares + allSafeShares);
   } else if (safe.cap && safe.type === 'pre-money') {
-    capPrice = safe.cap / founderShares;
+    capPrice = safe.cap / (founderShares + newPoolShares);
   }
 
   // SAFE converts at the LOWEST of cap, discount and round price, so a cap above
@@ -88,6 +89,7 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
   let postMoneyShares = founderShares;
   let pricePerShare = round.preMoneyValuation / founderShares;
   let lastSafeShares = 0;
+  let lastPoolShares = 0;
 
   // Iterate to convergence
   for (let i = 0; i < 500; i++) {
@@ -100,10 +102,10 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
         // Find the best (lowest) price among other SAFEs
         const otherPrices = safes
           .filter((s) => s.id !== safe.id && s.type !== 'mfn')
-          .map((s) => safeConversionPrice(s, pricePerShare, founderShares, lastSafeShares));
+          .map((s) => safeConversionPrice(s, pricePerShare, founderShares, lastSafeShares, lastPoolShares));
         conversionPrice = otherPrices.length ? Math.min(...otherPrices) : pricePerShare;
       } else {
-        conversionPrice = safeConversionPrice(safe, pricePerShare, founderShares, lastSafeShares);
+        conversionPrice = safeConversionPrice(safe, pricePerShare, founderShares, lastSafeShares, lastPoolShares);
       }
       const shares = safeNewShares(safe, conversionPrice);
       safeShares += shares;
@@ -126,6 +128,7 @@ export function convertSafes(inputs: ConversionInputs): ConversionResult {
     postMoneyShares = newPostMoneyShares;
     pricePerShare = newPricePerShare;
     lastSafeShares = safeShares;
+    lastPoolShares = poolShares;
 
     if (delta < 1e-9) {
       // Build final cap table

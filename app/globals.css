@@ -11,27 +11,26 @@ html, body {
   line-height: 1.5;
 }
 
-a { color: #10A37F; text-decoration: none; }
-a:hover { text-decoration: underline; }
+a { color: #0B7A5E; text-decoration: underline; }
 
 button {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #10A37F;
-  background: #10A37F;
+  border: 1px solid #0B7A5E;
+  background: #0B7A5E;
   color: white;
   padding: 8px 14px;
   border-radius: 6px;
 }
 button.secondary {
   background: white;
-  color: #10A37F;
+  color: #0B7A5E;
 }
 button:hover { opacity: 0.9; }
 
 input, select {
   font: inherit;
-  border: 1px solid #ddd;
+  border: 1px solid #8a8a8a;
   padding: 6px 10px;
   border-radius: 4px;
   width: 100%;
@@ -44,7 +43,7 @@ input, select {
 }
 
 header h1 { font-size: 2rem; margin-bottom: 4px; }
-header p { color: #666; margin-bottom: 24px; }
+header p { color: #595959; margin-bottom: 24px; }
 
 .card {
   background: white;
@@ -70,8 +69,9 @@ header p { color: #666; margin-bottom: 24px; }
 
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
-th { font-size: 0.85rem; color: #666; font-weight: 500; }
-tbody tr:last-child td { border-bottom: none; }
+thead th { font-size: 0.85rem; color: #595959; font-weight: 500; }
+tbody th { font-weight: 400; }
+tbody tr:last-child > * { border-bottom: none; }
 
 .safe-row {
   display: grid;
@@ -81,13 +81,35 @@ tbody tr:last-child td { border-bottom: none; }
   margin-bottom: 8px;
 }
 
-.muted { color: #888; font-size: 0.85rem; }
+.muted { color: #595959; font-size: 0.85rem; }
 
 footer {
   margin-top: 48px;
   padding-top: 24px;
   border-top: 1px solid #eee;
-  color: #666;
+  color: #595959;
   font-size: 0.9rem;
   text-align: center;
+}
+
+.field { display: block; min-width: 0; }
+
+:focus-visible { outline: 2px solid #0B7A5E; outline-offset: 2px; }
+
+.table-wrap { overflow-x: auto; }
+
+@media (max-width: 760px) {
+  .container { padding: 20px 14px; }
+  .card { padding: 14px; }
+  .safe-row, .round-row, .row {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #eee;
+  }
+  .safe-row > :first-child, .row > :first-child { grid-column: 1 / -1; }
+  button { min-height: 44px; }
+  input, select { min-height: 44px; }
+  th, td { padding: 8px 5px; font-size: 0.8rem; }
+  td { white-space: nowrap; }
 }

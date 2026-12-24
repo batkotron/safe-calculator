@@ -50,8 +50,8 @@ For each SAFE, the calculator computes the **conversion price**:
 
 - **Post-money SAFE with cap:** `cap / (founder shares + all converted SAFE shares)`. New money and the option pool top-up then dilute the SAFE holder along with the founders.
 - **Post-money SAFE with discount:** `priced round price * (1 - discount)`
-- **MFN:** matches the lowest conversion price of any other SAFE in the stack
-- **Pre-money SAFE with cap:** `cap / shares that existed before any SAFE converted`
+- **MFN:** matches the lowest conversion price of any other SAFE in the stack. A real MFN only lets the holder adopt the terms of SAFEs issued after theirs, so leave out any earlier ones.
+- **Pre-money SAFE with cap:** `cap / (existing shares + the new option pool)`. Other SAFEs are left out.
 
 The calculator picks the **lowest of the cap price, discount price and round price** for each SAFE (the better deal for the investor), then iterates to a stable cap table.
 
@@ -59,12 +59,13 @@ See [`lib/safe-math.ts`](./lib/safe-math.ts) for the full implementation.
 
 ## Corrections
 
-**25 December 2026.** Two mistakes fixed, both there since April 2026:
+**25 December 2026.** Three mistakes fixed:
 
 - Capped SAFEs were not diluted by the new round, so the calculator showed SAFE holders too much and founders too little. In the example the page opens with, SAFE #1 goes from 10.00% to 7.33% and founders from 60.21% to 63.71%.
 - A SAFE with a cap above the round's valuation converted at a higher price than the new investor paid. It now converts at the round price.
+- Pre-money SAFEs with a cap used the wrong share count. They now use the existing shares plus the new option pool, as in the original SAFE.
 
-If you used an earlier result, run it again. The worked examples are in [`test/`](./test), and `npm test` runs them.
+If you used an earlier result, run it again. The tests in [`test/`](./test) include the four financing examples in Y Combinator's [SAFE User Guide](https://www.ycombinator.com/documents), and `npm test` runs them.
 
 ## Disclaimer
 
@@ -72,7 +73,6 @@ This is not legal or financial advice. SAFE conversion math depends on the exact
 
 ## More resources
 
-- [batko.ai/raise](https://batko.ai/raise) - All the raising tools in one place
 - [batko.ai/blog](https://batko.ai/blog) - Writing on fundraising and dilution math
 
 ## Licence
