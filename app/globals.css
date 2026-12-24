@@ -113,3 +113,10 @@ footer {
   th, td { padding: 8px 5px; font-size: 0.8rem; }
   td { white-space: nowrap; }
 }
+
+@media (max-width: 360px) {
+  .container { padding: 16px 8px; }
+  .card { padding: 10px; }
+  th, td { padding: 7px 3px; font-size: 0.72rem; }
+  thead th { font-size: 0.7rem; }
+}
